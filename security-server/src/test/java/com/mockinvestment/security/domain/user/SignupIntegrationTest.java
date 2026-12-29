@@ -1,5 +1,6 @@
 package com.mockinvestment.security.domain.user;
 
+import com.mockinvestment.security.domain.auth.repository.RefreshTokenRepository;
 import com.mockinvestment.security.domain.cashwallet.entity.CashTxType;
 import com.mockinvestment.security.domain.cashwallet.entity.CashWallet;
 import com.mockinvestment.security.domain.cashwallet.entity.CashWalletHistory;
@@ -40,10 +41,12 @@ class SignupIntegrationTest extends IntegrationTest {
     @Autowired CashWalletHistoryRepository historyRepository;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired AesGcmEncryptor encryptor;
+    @Autowired RefreshTokenRepository refreshTokenRepository;
 
     @BeforeEach
     void cleanUp() {
-        // 컨테이너를 클래스 간에 공유하므로 매 테스트 전 초기화. FK 순서: history → wallet → user
+        // 컨테이너를 클래스 간에 공유하므로 매 테스트 전 초기화. FK 순서: refresh token·history → wallet → user
+        refreshTokenRepository.deleteAll();
         historyRepository.deleteAll();
         cashWalletRepository.deleteAll();
         userRepository.deleteAll();

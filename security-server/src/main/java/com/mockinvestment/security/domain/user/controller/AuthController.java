@@ -1,5 +1,8 @@
 package com.mockinvestment.security.domain.user.controller;
 
+import com.mockinvestment.security.domain.auth.dto.LoginRequest;
+import com.mockinvestment.security.domain.auth.dto.TokenResponse;
+import com.mockinvestment.security.domain.auth.service.AuthService;
 import com.mockinvestment.security.domain.user.dto.SignupRequest;
 import com.mockinvestment.security.domain.user.dto.SignupResponse;
 import com.mockinvestment.security.domain.user.service.UserService;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final UserService userService;
+    private final AuthService authService;
 
     /**
      * 회원가입. 성공 시 201 Created + { "user_id": n }
@@ -30,5 +34,14 @@ public class AuthController {
     public ResponseEntity<SignupResponse> signup(@Valid @RequestBody SignupRequest request) {
         Long userId = userService.signup(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(new SignupResponse(userId));
+    }
+
+    /**
+     * 로그인. 성공 시 200 + { access_token, refresh_token, token_type, expires_in }
+     * 400 유효성 오류 / 401 이메일 또는 비밀번호 불일치
+     */
+    @PostMapping("/login")
+    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }
