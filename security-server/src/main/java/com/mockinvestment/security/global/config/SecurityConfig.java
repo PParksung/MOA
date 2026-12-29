@@ -3,6 +3,8 @@ package com.mockinvestment.security.global.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mockinvestment.security.global.exception.ErrorCode;
 import com.mockinvestment.security.global.exception.ErrorResponse;
+import com.mockinvestment.security.global.jwt.JwtAuthenticationFilter;
+import com.mockinvestment.security.global.jwt.JwtProvider;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -16,13 +18,14 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import java.nio.charset.StandardCharsets;
 
 /**
  * Spring Security 설정.
  * JWT 기반 stateless API 이므로 세션·CSRF·폼 로그인·Basic 인증은 전부 끈다.
- * 인증 필터(JWT 검증)는 로그인 API 구현 시 이 체인에 추가한다 (이슈 #9).
+ * 인증은 JwtAuthenticationFilter 가 Authorization 헤더의 access token 으로 처리한다.
  */
 @Configuration
 @EnableWebSecurity
@@ -30,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 public class SecurityConfig {
 
     private final ObjectMapper objectMapper;
+    private final JwtProvider jwtProvider;
 
     /** 비밀번호 해시. BCrypt 는 salt 내장 + 의도적으로 느린 해시라 브루트포스에 강하다 */
     @Bean
@@ -47,7 +51,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()   // 회원가입·로그인·토큰 재발급
                         .anyRequest().authenticated())
-                .exceptionHandling(e -> e.authenticationEntryPoint(unauthorizedEntryPoint()));
+                .exceptionHandling(e -> e.authenticationEntryPoint(unauthorizedEntryPoint()))
+                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
