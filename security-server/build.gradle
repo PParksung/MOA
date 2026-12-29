@@ -17,6 +17,10 @@ repositories {
 	mavenCentral()
 }
 
+// Spring Boot 3.5.5 가 관리하는 Testcontainers 1.21.3 은 Docker API 1.32 로 요청해 Docker 29 이상에서 거부된다.
+// 1.21.4 부터 해결됐으므로 버전을 직접 올린다. Spring Boot 를 올려 관리 버전이 1.21.4 이상이 되면 이 줄은 지운다.
+ext['testcontainers.version'] = '1.21.4'
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
