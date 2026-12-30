@@ -1,6 +1,7 @@
 package com.mockinvestment.security.domain.user.controller;
 
 import com.mockinvestment.security.domain.auth.dto.LoginRequest;
+import com.mockinvestment.security.domain.auth.dto.ReissueRequest;
 import com.mockinvestment.security.domain.auth.dto.TokenResponse;
 import com.mockinvestment.security.domain.auth.service.AuthService;
 import com.mockinvestment.security.domain.user.dto.SignupRequest;
@@ -43,5 +44,14 @@ public class AuthController {
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    /**
+     * 토큰 재발급. 성공 시 200 + 새 access_token, refresh_token (이전 refresh token 은 더 못 쓴다)
+     * 400 유효성 오류 / 401 없는 토큰·만료·이미 쓴 토큰
+     */
+    @PostMapping("/reissue")
+    public TokenResponse reissue(@Valid @RequestBody ReissueRequest request) {
+        return authService.reissue(request);
     }
 }
