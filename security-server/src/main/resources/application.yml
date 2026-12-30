@@ -7,6 +7,10 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      # 행 잠금 대기 제한(초). MySQL 기본값은 50초다. 계좌 잠금을 오래 잡은 요청 하나 때문에 뒤 요청들이
+      # 커넥션을 붙잡고 줄줄이 기다리다 풀이 바닥나는 것을 막는다. 넘기면 503 으로 응답한다
+      connection-init-sql: SET SESSION innodb_lock_wait_timeout = 3
 
   jpa:
     open-in-view: false            # 트랜잭션 밖(컨트롤러)에서 지연 로딩 금지 — 커넥션을 요청 내내 붙잡지 않는다

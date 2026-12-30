@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
 
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "invalid input"),
+    LOCK_NOT_ACQUIRED(HttpStatus.SERVICE_UNAVAILABLE, "temporarily unavailable, retry later"),
     INVALID_IDEMPOTENCY_KEY(HttpStatus.BAD_REQUEST, "Idempotency-Key: must be 1 to 64 characters"),
     INVALID_TICK_SIZE(HttpStatus.BAD_REQUEST, "price does not match tick size"),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "unauthorized"),

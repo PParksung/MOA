@@ -148,6 +148,50 @@ class ExecutionDispatcherTest extends RedisIntegrationTest {
     }
 
     @Test
+    void 다른_서버가_전달_잠금을_쥐고_있으면_아무것도_보내지_않고_그_잠금도_건드리지_않는다() {
+        securityAccepts();
+        buy(1, 5);
+        ask(70_000, 5);
+        redis.opsForValue().set(ExecutionDispatcher.LOCK, "other-server-token");
+
+        assertThat(dispatcher.dispatch()).isZero();
+
+        verify(securityClient, never()).report(any());
+        assertThat(dispatcher.pendingCount()).isEqualTo(1);
+        assertThat(redis.opsForValue().get(ExecutionDispatcher.LOCK)).isEqualTo("other-server-token");
+    }
+
+    @Test
+    void 전달이_끝나면_잠금을_풀고_실패로_끝나도_푼다() {
+        buy(1, 5);
+        ask(70_000, 5);
+        when(securityClient.report(any())).thenThrow(new SecurityUnavailableException("down", null));
+        dispatcher.dispatch();
+        assertThat(redis.hasKey(ExecutionDispatcher.LOCK)).isFalse();
+
+        reset(securityClient);
+        when(securityClient.report(any())).thenThrow(new IllegalStateException("unexpected"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> dispatcher.dispatch())
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(redis.hasKey(ExecutionDispatcher.LOCK)).isFalse();
+        assertThat(dispatcher.pendingCount()).isEqualTo(1); // 보내지 못한 체결은 그대로 남는다
+    }
+
+    @Test
+    void 잠금의_만료_시간이_걸려_있어_잠금을_쥔_서버가_죽어도_영원히_막히지_않는다() {
+        securityAccepts();
+        buy(1, 5);
+        ask(70_000, 5);
+        when(securityClient.report(any())).thenAnswer(invocation -> {
+            Long ttl = redis.getExpire(ExecutionDispatcher.LOCK); // 전달 도중의 잠금
+            assertThat(ttl).isBetween(1L, 30L);
+            return SecurityClient.Result.ACCEPTED;
+        });
+
+        assertThat(dispatcher.dispatch()).isEqualTo(1);
+    }
+
+    @Test
     void 전달이_동시에_여러_번_불려도_체결마다_한_번만_보낸다() throws Exception {
         securityAccepts();
         for (long id = 1; id <= 50; id++) {

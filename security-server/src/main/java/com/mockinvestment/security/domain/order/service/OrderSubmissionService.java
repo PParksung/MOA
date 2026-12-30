@@ -6,6 +6,7 @@ import com.mockinvestment.security.domain.order.client.ExchangeUnavailableExcept
 import com.mockinvestment.security.domain.order.entity.Order;
 import com.mockinvestment.security.domain.order.entity.OrderStatus;
 import com.mockinvestment.security.domain.order.repository.OrderRepository;
+import com.mockinvestment.security.global.lock.DeadlockRetry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -38,14 +39,16 @@ public class OrderSubmissionService {
     private final OrderRepository orderRepository;
     private final OrderReleaseService orderReleaseService;
     private final ExchangeClient exchangeClient;
+    private final DeadlockRetry deadlockRetry;
     private final long submitTimeoutSeconds;
 
     public OrderSubmissionService(OrderRepository orderRepository, OrderReleaseService orderReleaseService,
-                                  ExchangeClient exchangeClient,
+                                  ExchangeClient exchangeClient, DeadlockRetry deadlockRetry,
                                   @Value("${exchange.submit-timeout-seconds}") long submitTimeoutSeconds) {
         this.orderRepository = orderRepository;
         this.orderReleaseService = orderReleaseService;
         this.exchangeClient = exchangeClient;
+        this.deadlockRetry = deadlockRetry;
         this.submitTimeoutSeconds = submitTimeoutSeconds;
     }
 
@@ -61,7 +64,7 @@ public class OrderSubmissionService {
             return order.getStatus();
         } catch (ExchangeRejectedException e) {
             log.warn("order {} rejected by exchange, releasing: {}", orderId, e.getMessage());
-            return orderReleaseService.release(orderId) ? OrderStatus.CANCELLED : currentStatus(orderId);
+            return release(orderId) ? OrderStatus.CANCELLED : currentStatus(orderId);
         } catch (ExchangeUnavailableException e) {
             log.warn("order {} not submitted, will retry: {}", orderId, e.getMessage());
             return order.getStatus();
@@ -94,9 +97,13 @@ public class OrderSubmissionService {
             log.warn("order {} timed out but exchange is unavailable, keeping funds locked: {}", orderId, e.getMessage());
             return;
         }
-        if (orderReleaseService.release(orderId)) {
+        if (release(orderId)) {
             log.warn("order {} cancelled: not submitted to exchange within {}s", orderId, submitTimeoutSeconds);
         }
+    }
+
+    private boolean release(Long orderId) {
+        return deadlockRetry.run("releaseOrder", () -> orderReleaseService.release(orderId));
     }
 
     private OrderStatus currentStatus(Long orderId) {
