@@ -80,6 +80,21 @@ public class CashWallet extends BaseTimeEntity {
         return this.balance;
     }
 
+    /**
+     * 매수 주문 금액을 묶는다. 예치금(balance)은 그대로고 묶인 금액만 늘어난다 - 돈이 빠져나가는 건 체결 때다.
+     * 거래 후 잔액을 반환한다 (history 의 balance_after 기록용).
+     */
+    public long lockForBuy(long amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("lock amount must be positive: " + amount);
+        }
+        if (getAvailableBalance() < amount) {
+            throw new IllegalStateException("insufficient available balance");
+        }
+        this.tiedBalance += amount;
+        return this.balance;
+    }
+
     public long getAvailableBalance() {
         return balance - tiedBalance;
     }

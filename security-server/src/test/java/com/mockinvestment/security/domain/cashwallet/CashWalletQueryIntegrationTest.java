@@ -2,7 +2,6 @@ package com.mockinvestment.security.domain.cashwallet;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mockinvestment.security.domain.auth.repository.RefreshTokenRepository;
 import com.mockinvestment.security.domain.cashwallet.entity.CashTxType;
 import com.mockinvestment.security.domain.cashwallet.entity.CashWallet;
 import com.mockinvestment.security.domain.cashwallet.entity.CashWalletHistory;
@@ -10,7 +9,6 @@ import com.mockinvestment.security.domain.cashwallet.repository.CashWalletHistor
 import com.mockinvestment.security.domain.cashwallet.repository.CashWalletRepository;
 import com.mockinvestment.security.domain.user.repository.UserRepository;
 import com.mockinvestment.security.support.IntegrationTest;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -39,15 +37,6 @@ class CashWalletQueryIntegrationTest extends IntegrationTest {
     @Autowired UserRepository userRepository;
     @Autowired CashWalletRepository cashWalletRepository;
     @Autowired CashWalletHistoryRepository historyRepository;
-    @Autowired RefreshTokenRepository refreshTokenRepository;
-
-    @BeforeEach
-    void cleanUp() {
-        refreshTokenRepository.deleteAll();
-        historyRepository.deleteAll();
-        cashWalletRepository.deleteAll();
-        userRepository.deleteAll();
-    }
 
     /** 가입 후 로그인해 access token 을 돌려준다 */
     private String signupAndLogin(String email) throws Exception {

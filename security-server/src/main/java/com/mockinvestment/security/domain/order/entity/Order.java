@@ -1,0 +1,76 @@
+package com.mockinvestment.security.domain.order.entity;
+
+import com.mockinvestment.security.global.jpa.BaseTimeEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * 주문 (테이블 orders - order 는 SQL 예약어). 1차는 지정가 주문만 받는다.
+ * idempotencyKey: 클라이언트가 주문마다 만드는 값. 같은 사용자가 같은 키로 다시 보내면 새 주문을 만들지 않는다.
+ */
+@Entity
+@Table(name = "orders")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Order extends BaseTimeEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    @Column(name = "stock_id", nullable = false)
+    private Long stockId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 4)
+    private OrderSide side;
+
+    /** 지정가 (원) */
+    @Column(nullable = false)
+    private Long price;
+
+    /** 주문 수량 */
+    @Column(nullable = false)
+    private Long quantity;
+
+    /** 체결된 수량. 부분 체결을 추적한다 */
+    @Column(name = "filled_quantity", nullable = false)
+    private Long filledQuantity;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private OrderStatus status;
+
+    @Column(name = "idempotency_key", length = 64)
+    private String idempotencyKey;
+
+    public static Order buy(Long userId, Long stockId, long price, long quantity, String idempotencyKey) {
+        Order order = new Order();
+        order.userId = userId;
+        order.stockId = stockId;
+        order.side = OrderSide.BUY;
+        order.price = price;
+        order.quantity = quantity;
+        order.filledQuantity = 0L;
+        order.status = OrderStatus.PENDING;
+        order.idempotencyKey = idempotencyKey;
+        return order;
+    }
+
+    /** 같은 멱등성 키로 다시 온 요청이 처음 요청과 같은 내용인지 */
+    public boolean isSameRequest(Long stockId, OrderSide side, long price, long quantity) {
+        return this.stockId.equals(stockId) && this.side == side && this.price == price && this.quantity == quantity;
+    }
+}

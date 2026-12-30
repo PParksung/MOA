@@ -1,6 +1,5 @@
 package com.mockinvestment.security.domain.user;
 
-import com.mockinvestment.security.domain.auth.repository.RefreshTokenRepository;
 import com.mockinvestment.security.domain.cashwallet.entity.CashTxType;
 import com.mockinvestment.security.domain.cashwallet.entity.CashWallet;
 import com.mockinvestment.security.domain.cashwallet.entity.CashWalletHistory;
@@ -12,7 +11,6 @@ import com.mockinvestment.security.domain.user.entity.User;
 import com.mockinvestment.security.domain.user.repository.UserRepository;
 import com.mockinvestment.security.global.crypto.AesGcmEncryptor;
 import com.mockinvestment.security.support.IntegrationTest;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,16 +39,6 @@ class SignupIntegrationTest extends IntegrationTest {
     @Autowired CashWalletHistoryRepository historyRepository;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired AesGcmEncryptor encryptor;
-    @Autowired RefreshTokenRepository refreshTokenRepository;
-
-    @BeforeEach
-    void cleanUp() {
-        // 컨테이너를 클래스 간에 공유하므로 매 테스트 전 초기화. FK 순서: refresh token·history → wallet → user
-        refreshTokenRepository.deleteAll();
-        historyRepository.deleteAll();
-        cashWalletRepository.deleteAll();
-        userRepository.deleteAll();
-    }
 
     private static String signupJson(String email, String password, String style) {
         return """
