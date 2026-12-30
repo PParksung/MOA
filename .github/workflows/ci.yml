@@ -1,6 +1,6 @@
 # PR / push 시 테스트 자동 실행 (이슈 #36)
 # - Testcontainers 가 MySQL 컨테이너를 띄우므로 Docker 가 있는 ubuntu 러너 사용
-# - 지금은 security-server 만. 다른 서버에 테스트가 생기면 matrix 에 추가
+# - exchange-server 는 Redis 컨테이너를 띄움. 다른 서버에 테스트가 생기면 matrix 에 추가
 name: CI
 
 on:
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        server: [security-server]
+        server: [security-server, exchange-server]
     defaults:
       run:
         working-directory: ${{ matrix.server }}
