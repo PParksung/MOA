@@ -1,10 +1,9 @@
 package com.mockinvestment.exchange;
 
+import com.mockinvestment.exchange.support.RedisIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class ExchangeServerApplicationTests {
+class ExchangeServerApplicationTests extends RedisIntegrationTest {
 
 	@Test
 	void contextLoads() {
