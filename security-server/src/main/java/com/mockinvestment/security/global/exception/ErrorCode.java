@@ -16,6 +16,7 @@ public enum ErrorCode {
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "unauthorized"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "invalid email or password"),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "invalid refresh token"),
+    CASH_WALLET_NOT_FOUND(HttpStatus.NOT_FOUND, "cash wallet not found"),
     DUPLICATE_EMAIL(HttpStatus.CONFLICT, "email already exists"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal server error");
 
