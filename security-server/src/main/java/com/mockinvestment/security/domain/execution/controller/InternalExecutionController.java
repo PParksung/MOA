@@ -3,6 +3,7 @@ package com.mockinvestment.security.domain.execution.controller;
 import com.mockinvestment.security.domain.execution.dto.ExecutionRequest;
 import com.mockinvestment.security.domain.execution.dto.ExecutionResponse;
 import com.mockinvestment.security.domain.execution.service.SettlementService;
+import com.mockinvestment.security.global.lock.DeadlockRetry;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,14 +23,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalExecutionController {
 
     private final SettlementService settlementService;
+    private final DeadlockRetry deadlockRetry;
 
     /**
      * 매수 체결 반영. 201 새로 반영 / 200 이미 반영된 체결 (재전송)
      * 404 없는 주문 / 409 닫힌 주문·남은 수량 초과·지정가보다 비싼 체결
+     * 503 계좌 잠금을 제한 시간 안에 얻지 못함 (exchange-server 가 같은 체결을 다시 보낸다)
      */
     @PostMapping
     public ResponseEntity<ExecutionResponse> execute(@Valid @RequestBody ExecutionRequest request) {
-        SettlementService.Result result = settlementService.settleBuy(request);
+        SettlementService.Result result = deadlockRetry.run("settleBuy", () -> settlementService.settleBuy(request));
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.response());
     }
 }

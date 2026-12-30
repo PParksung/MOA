@@ -55,6 +55,19 @@ public class GlobalExceptionHandler {
     }
 
     /** 그 외 전부 → 500. 내부 정보는 응답에 싣지 않고 로그로만 */
+    /**
+     * 행 잠금을 제한 시간 안에 얻지 못했거나, 교착으로 취소된 뒤 다시 실행해도 실패했다.
+     * 트랜잭션은 취소돼 아무것도 반영되지 않았다. 서버 오류(500)가 아니라 "잠시 뒤 다시"(503)로 알린다.
+     */
+    @ExceptionHandler({org.springframework.dao.PessimisticLockingFailureException.class,
+            org.springframework.dao.OptimisticLockingFailureException.class})
+    public ResponseEntity<ErrorResponse> handleLockFailure(Exception e) {
+        log.warn("lock not acquired: {}", e.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header("Retry-After", "1")
+                .body(ErrorResponse.of(ErrorCode.LOCK_NOT_ACQUIRED));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
         log.error("unhandled exception", e);

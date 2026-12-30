@@ -61,6 +61,7 @@ class OrderSubmissionIntegrationTest extends IntegrationTest {
     @Autowired CashWalletHistoryRepository cashHistoryRepository;
     @Autowired OrderRepository orderRepository;
     @Autowired OrderSubmissionService submissionService;
+    @Autowired com.mockinvestment.security.domain.order.service.OrderReleaseService orderReleaseService;
 
     private String accessToken;
     private Long userId;
@@ -250,14 +251,11 @@ class OrderSubmissionIntegrationTest extends IntegrationTest {
 
     @Test
     void 일부_체결된_뒤에_취소되면_남은_수량의_금액만_되돌린다() throws Exception {
-        exchangeDown();
         Long orderId = buyAndGetId();
-        jdbcTemplate.update("UPDATE orders SET filled_quantity = 4, status = 'PARTIAL' WHERE id = ?", orderId);
-        jdbcTemplate.update("UPDATE cash_wallet SET balance = balance - 280000, tied_balance = tied_balance - 280000 WHERE user_id = ?", userId);
-        age(orderId, 61);
-        reset(exchangeClient);
+        execute(orderId, 4).andExpect(status().isCreated());
 
-        submissionService.resubmitPending();
+        assertThat(orderReleaseService.release(orderId)).isTrue();
+        assertThat(orderReleaseService.release(orderId)).isFalse(); // 두 번 불러도 한 번만 풀린다
 
         assertThat(order(orderId).getStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(order(orderId).getFilledQuantity()).isEqualTo(4);

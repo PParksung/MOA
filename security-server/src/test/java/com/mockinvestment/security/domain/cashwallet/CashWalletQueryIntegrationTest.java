@@ -68,6 +68,15 @@ class CashWalletQueryIntegrationTest extends IntegrationTest {
         return objectMapper.readTree(body);
     }
 
+    /**
+     * 페이지 넘김을 확인하려고 원장 행만 직접 넣는 테스트가 있다 (계좌 잔액은 그대로라 장부가 맞지 않는다).
+     * 공통 대사 검사가 돌기 전에 지운다.
+     */
+    @org.junit.jupiter.api.AfterEach
+    void removeFixtureLedgerRows() {
+        cleanDatabase();
+    }
+
     @Test
     void 잔액을_조회하면_예치금과_묶인_금액과_사용_가능_금액을_받는다() throws Exception {
         String token = signupAndLogin("wallet@test.com");

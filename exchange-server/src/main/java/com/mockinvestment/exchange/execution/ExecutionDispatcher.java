@@ -3,9 +3,15 @@ package com.mockinvestment.exchange.execution;
 import com.mockinvestment.exchange.orderbook.dto.Execution;
 import com.mockinvestment.exchange.orderbook.dto.Side;
 import lombok.RequiredArgsConstructor;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.RedisListCommands.Direction;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -19,8 +25,12 @@ import org.springframework.stereotype.Service;
  *   거부됨 (4xx) → 다시 보내도 같으므로 outbox:executions:dead 로 옮기고 다음 체결로 넘어간다. 사람이 확인해야 하는 건이다
  *   응답 없음    → 그대로 두고 멈춘다. 다음 주기에 같은 체결부터 다시 보낸다 (순서 유지)
  *
- * synchronized: 서버 한 대 안에서 두 스레드가 같은 맨 앞 항목을 동시에 보내지 않게 한다.
- * 서버를 여러 대 띄우면 서버 사이에서는 막지 못한다. 그때는 Redis 잠금이나 전용 소비자가 필요하다.
+ * 한 번에 한 곳에서만 실행한다. 두 곳이 같은 맨 앞 항목을 읽어 각자 보내면, 한쪽이 뺀 뒤 다른 쪽이
+ * 그다음 항목(아직 보내지 않은 체결)을 빼 버려 체결을 잃는다.
+ *   - 같은 서버 안: synchronized
+ *   - 서버 여러 대: Redis 잠금 (SET NX PX). 잠금 값은 실행마다 새로 만든 토큰이고, 풀 때는 값이 내 토큰일 때만 지운다.
+ *     만료 시간이 지나 다른 서버가 잠금을 가져간 뒤에 내가 그 잠금을 지우는 일을 막는다.
+ *     만료(30초) 전에 끝나도록 한 번 실행은 20초까지만 한다. 잠금을 쥔 서버가 죽어도 30초 뒤에는 다른 서버가 이어받는다.
  */
 @Slf4j
 @Service
@@ -30,6 +40,11 @@ public class ExecutionDispatcher {
     public static final String OUTBOX = "outbox:executions";
     public static final String DEAD = "outbox:executions:dead";
     private static final int MAX_PER_RUN = 500;
+    static final String LOCK = "outbox:executions:lock";
+    private static final Duration LOCK_TTL = Duration.ofSeconds(30);
+    private static final long MAX_RUN_NANOS = Duration.ofSeconds(20).toNanos();
+    private static final RedisScript<Long> UNLOCK = new DefaultRedisScript<>(
+            "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end", Long.class);
 
     private final StringRedisTemplate redis;
     private final SecurityClient securityClient;
@@ -41,8 +56,22 @@ public class ExecutionDispatcher {
 
     /** @return 이번에 목록에서 처리한 건수 (반영 + 거부) */
     public synchronized int dispatch() {
+        String token = UUID.randomUUID().toString();
+        Boolean locked = redis.opsForValue().setIfAbsent(LOCK, token, LOCK_TTL);
+        if (!Boolean.TRUE.equals(locked)) {
+            return 0; // 다른 서버가 보내는 중
+        }
+        try {
+            return drain();
+        } finally {
+            redis.execute(UNLOCK, List.of(LOCK), token);
+        }
+    }
+
+    private int drain() {
+        long deadline = System.nanoTime() + MAX_RUN_NANOS;
         int handled = 0;
-        while (handled < MAX_PER_RUN) {
+        while (handled < MAX_PER_RUN && System.nanoTime() < deadline) {
             String head = redis.opsForList().index(OUTBOX, 0);
             if (head == null) {
                 break;
