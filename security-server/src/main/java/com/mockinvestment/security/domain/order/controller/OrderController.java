@@ -2,7 +2,9 @@ package com.mockinvestment.security.domain.order.controller;
 
 import com.mockinvestment.security.domain.order.dto.BuyOrderRequest;
 import com.mockinvestment.security.domain.order.dto.OrderResponse;
+import com.mockinvestment.security.domain.order.entity.OrderStatus;
 import com.mockinvestment.security.domain.order.service.OrderService;
+import com.mockinvestment.security.domain.order.service.OrderSubmissionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderSubmissionService orderSubmissionService;
 
     /**
      * 매수 주문 접수 (지정가). Idempotency-Key 헤더 필수.
+     * 접수(DB 커밋)가 끝난 뒤 exchange-server 대기열에 전달한다. 전달이 안 돼도 접수는 성공이고 뒤에서 재전송한다.
      * 201 새로 접수 / 200 같은 키로 이미 접수된 주문을 다시 돌려줌
      * 400 유효성·호가 단위·키 누락 / 404 없는 종목 / 409 잔액 부족·같은 키에 다른 내용
      */
@@ -31,6 +35,10 @@ public class OrderController {
                                              @RequestHeader("Idempotency-Key") String idempotencyKey,
                                              @Valid @RequestBody BuyOrderRequest request) {
         OrderService.Result result = orderService.placeBuyOrder(userId, idempotencyKey, request);
-        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.order());
+        if (!result.created()) {
+            return ResponseEntity.ok(result.order());
+        }
+        OrderStatus status = orderSubmissionService.submit(result.order().orderId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(result.order().withStatus(status));
     }
 }

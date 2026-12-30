@@ -16,6 +16,10 @@ public record OrderResponse(
         OrderStatus status,
         LocalDateTime createdAt
 ) {
+    public OrderResponse withStatus(OrderStatus newStatus) {
+        return new OrderResponse(orderId, stockCode, side, price, quantity, filledQuantity, newStatus, createdAt);
+    }
+
     public static OrderResponse of(Order order, String stockCode) {
         return new OrderResponse(order.getId(), stockCode, order.getSide(), order.getPrice(), order.getQuantity(),
                 order.getFilledQuantity(), order.getStatus(), order.getCreatedAt());

@@ -1,11 +1,13 @@
 package com.mockinvestment.security.support;
 
+import com.mockinvestment.security.domain.order.client.ExchangeClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.MySQLContainer;
 
 /**
@@ -15,13 +17,15 @@ import org.testcontainers.containers.MySQLContainer;
  *   종료는 Testcontainers 의 Ryuk 이 JVM 종료 시 정리한다.
  * - @ServiceConnection: 컨테이너 접속 정보를 spring.datasource.* 에 자동 주입 (application.yml 의 ${DB_*} 를 덮어씀)
  * - 컨테이너를 공유하므로 매 테스트 전에 데이터를 지운다 (FK 순서대로). 종목은 마이그레이션이 넣는 기준 데이터라 남긴다
+ * - exchange-server 는 띄우지 않는다. 호출 지점(ExchangeClient)만 가짜로 바꾸고, 실제 HTTP 호출은 HttpExchangeClientTest 가 따로 확인한다
  * - 시크릿은 테스트 전용 더미 값. 형식과 길이는 실제와 동일 (AES 32바이트, JWT 32바이트 이상)
  */
 @SpringBootTest
 @TestPropertySource(properties = {
         "jwt.secret=dGVzdC1qd3Qtc2VjcmV0LWtleS1mb3ItbW9hLXNlY3VyaXR5LXNlcnZlci10ZXN0cw==",
         "aes.key=dGVzdC1hZXMtMjU2LWdjbS1rZXktMzItYnl0ZXMhISE=",
-        "internal.api-key=test-internal-api-key-for-moa-security-server"
+        "internal.api-key=test-internal-api-key-for-moa-security-server",
+        "scheduling.enabled=false"
 })
 public abstract class IntegrationTest {
 
@@ -34,7 +38,11 @@ public abstract class IntegrationTest {
     }
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    protected JdbcTemplate jdbcTemplate;
+
+    /** exchange-server 호출은 가짜로 바꾼다. 따로 지정하지 않으면 전달에 성공한 것으로 동작한다 */
+    @MockitoBean
+    protected ExchangeClient exchangeClient;
 
     @BeforeEach
     void cleanDatabase() {

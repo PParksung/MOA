@@ -49,7 +49,7 @@ public class InternalOrderBookController {
         return ResponseEntity.ok(Map.of("order_id", orderId, "cancelled_quantity", remaining));
     }
 
-    /** 시세 1건 반영. 이 시세로 체결된 목록을 돌려준다 (없으면 빈 배열) */
+    /** 시세 1건 반영. 이 시세로 체결된 목록을 돌려준다 (없으면 빈 배열). security-server 전달은 뒤에서 따로 한다 */
     @PostMapping("/quotes")
     public List<Execution> quote(@Valid @RequestBody QuoteRequest request) {
         return orderBookService.match(request);
