@@ -1,6 +1,7 @@
 package com.mockinvestment.security.domain.auth.service;
 
 import com.mockinvestment.security.domain.auth.dto.LoginRequest;
+import com.mockinvestment.security.domain.auth.dto.ReissueRequest;
 import com.mockinvestment.security.domain.auth.dto.TokenResponse;
 import com.mockinvestment.security.domain.user.entity.User;
 import com.mockinvestment.security.domain.user.repository.UserRepository;
@@ -47,7 +48,19 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
-        Long userId = user.get().getId();
+        return issueTokens(user.get().getId());
+    }
+
+    /**
+     * 토큰 재발급 (Refresh Token Rotation). 받은 refresh token 은 사용 처리하고 access·refresh 를 모두 새로 준다.
+     * noRollbackFor 이유는 RefreshTokenService.consume 참고.
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public TokenResponse reissue(ReissueRequest request) {
+        return issueTokens(refreshTokenService.consume(request.refreshToken()));
+    }
+
+    private TokenResponse issueTokens(Long userId) {
         return new TokenResponse(
                 jwtProvider.createAccessToken(userId),
                 refreshTokenService.issue(userId),
