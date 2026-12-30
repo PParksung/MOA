@@ -20,7 +20,8 @@ import org.testcontainers.containers.MySQLContainer;
 @SpringBootTest
 @TestPropertySource(properties = {
         "jwt.secret=dGVzdC1qd3Qtc2VjcmV0LWtleS1mb3ItbW9hLXNlY3VyaXR5LXNlcnZlci10ZXN0cw==",
-        "aes.key=dGVzdC1hZXMtMjU2LWdjbS1rZXktMzItYnl0ZXMhISE="
+        "aes.key=dGVzdC1hZXMtMjU2LWdjbS1rZXktMzItYnl0ZXMhISE=",
+        "internal.api-key=test-internal-api-key-for-moa-security-server"
 })
 public abstract class IntegrationTest {
 
@@ -37,7 +38,7 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
-        for (String table : new String[]{"cash_wallet_history", "orders", "authentication", "cash_wallet", "users"}) {
+        for (String table : new String[]{"matches", "stock_wallet_history", "stock_wallet", "cash_wallet_history", "orders", "authentication", "cash_wallet", "users"}) {
             jdbcTemplate.update("DELETE FROM " + table);
         }
     }

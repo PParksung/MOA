@@ -47,5 +47,9 @@ jwt:
 aes:
   key: ${AES_KEY}
 
+# 서버 간 호출(exchange-server → /internal/**) 인증 키. 32자 이상
+internal:
+  api-key: ${INTERNAL_API_KEY}
+
 exchange:
   server-url: ${EXCHANGE_SERVER_URL:http://localhost:8081}

@@ -69,6 +69,24 @@ public class Order extends BaseTimeEntity {
         return order;
     }
 
+    /** 체결을 더 받을 수 있는 상태인지 */
+    public boolean isOpen() {
+        return status == OrderStatus.PENDING || status == OrderStatus.PARTIAL;
+    }
+
+    public long getRemainingQuantity() {
+        return quantity - filledQuantity;
+    }
+
+    /** 체결 수량 반영. 남은 수량이 0이 되면 FILLED, 아니면 PARTIAL */
+    public void fill(long fillQuantity) {
+        if (!isOpen() || fillQuantity <= 0 || fillQuantity > getRemainingQuantity()) {
+            throw new IllegalStateException("cannot fill " + fillQuantity + " on order " + id);
+        }
+        this.filledQuantity += fillQuantity;
+        this.status = getRemainingQuantity() == 0 ? OrderStatus.FILLED : OrderStatus.PARTIAL;
+    }
+
     /** 같은 멱등성 키로 다시 온 요청이 처음 요청과 같은 내용인지 */
     public boolean isSameRequest(Long stockId, OrderSide side, long price, long quantity) {
         return this.stockId.equals(stockId) && this.side == side && this.price == price && this.quantity == quantity;

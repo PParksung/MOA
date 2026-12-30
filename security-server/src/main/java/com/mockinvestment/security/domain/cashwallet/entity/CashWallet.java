@@ -95,6 +95,19 @@ public class CashWallet extends BaseTimeEntity {
         return this.balance;
     }
 
+    /**
+     * 매수 체결 정산. 접수 때 묶은 금액(lockedAmount)을 풀고 실제 체결 금액(paidAmount)을 예치금에서 뺀다.
+     * 거래 후 잔액을 반환한다.
+     */
+    public long settleBuy(long lockedAmount, long paidAmount) {
+        if (lockedAmount <= 0 || paidAmount <= 0 || paidAmount > lockedAmount || lockedAmount > tiedBalance) {
+            throw new IllegalStateException("invalid settlement: locked=" + lockedAmount + ", paid=" + paidAmount);
+        }
+        this.tiedBalance -= lockedAmount;
+        this.balance -= paidAmount;
+        return this.balance;
+    }
+
     public long getAvailableBalance() {
         return balance - tiedBalance;
     }
