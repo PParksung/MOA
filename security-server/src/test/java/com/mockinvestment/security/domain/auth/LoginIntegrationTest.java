@@ -5,8 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mockinvestment.security.domain.auth.entity.RefreshToken;
 import com.mockinvestment.security.domain.auth.repository.RefreshTokenRepository;
 import com.mockinvestment.security.domain.auth.service.RefreshTokenService;
-import com.mockinvestment.security.domain.cashwallet.repository.CashWalletHistoryRepository;
-import com.mockinvestment.security.domain.cashwallet.repository.CashWalletRepository;
 import com.mockinvestment.security.domain.user.entity.User;
 import com.mockinvestment.security.domain.user.repository.UserRepository;
 import com.mockinvestment.security.global.jwt.JwtProvider;
@@ -46,19 +44,12 @@ class LoginIntegrationTest extends IntegrationTest {
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
     @Autowired UserRepository userRepository;
-    @Autowired CashWalletRepository cashWalletRepository;
-    @Autowired CashWalletHistoryRepository historyRepository;
     @Autowired RefreshTokenRepository refreshTokenRepository;
     @Autowired JwtProvider jwtProvider;
     @Value("${jwt.secret}") String jwtSecret;
 
     @BeforeEach
     void setUp() throws Exception {
-        refreshTokenRepository.deleteAll();
-        historyRepository.deleteAll();
-        cashWalletRepository.deleteAll();
-        userRepository.deleteAll();
-
         mockMvc.perform(post("/api/v1/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

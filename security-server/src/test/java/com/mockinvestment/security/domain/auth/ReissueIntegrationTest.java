@@ -5,8 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mockinvestment.security.domain.auth.entity.RefreshToken;
 import com.mockinvestment.security.domain.auth.repository.RefreshTokenRepository;
 import com.mockinvestment.security.domain.auth.service.RefreshTokenService;
-import com.mockinvestment.security.domain.cashwallet.repository.CashWalletHistoryRepository;
-import com.mockinvestment.security.domain.cashwallet.repository.CashWalletRepository;
 import com.mockinvestment.security.domain.user.repository.UserRepository;
 import com.mockinvestment.security.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,19 +43,12 @@ class ReissueIntegrationTest extends IntegrationTest {
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
     @Autowired UserRepository userRepository;
-    @Autowired CashWalletRepository cashWalletRepository;
-    @Autowired CashWalletHistoryRepository historyRepository;
     @Autowired RefreshTokenRepository refreshTokenRepository;
 
     private Long userId;
 
     @BeforeEach
     void setUp() throws Exception {
-        refreshTokenRepository.deleteAll();
-        historyRepository.deleteAll();
-        cashWalletRepository.deleteAll();
-        userRepository.deleteAll();
-
         mockMvc.perform(post("/api/v1/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

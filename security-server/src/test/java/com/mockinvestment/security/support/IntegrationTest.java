@@ -1,7 +1,10 @@
 package com.mockinvestment.security.support;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.containers.MySQLContainer;
 
@@ -11,6 +14,7 @@ import org.testcontainers.containers.MySQLContainer;
  *   @Container 를 쓰면 테스트 클래스마다 컨테이너를 새로 띄워 느려지므로 static 블록에서 직접 start.
  *   종료는 Testcontainers 의 Ryuk 이 JVM 종료 시 정리한다.
  * - @ServiceConnection: 컨테이너 접속 정보를 spring.datasource.* 에 자동 주입 (application.yml 의 ${DB_*} 를 덮어씀)
+ * - 컨테이너를 공유하므로 매 테스트 전에 데이터를 지운다 (FK 순서대로). 종목은 마이그레이션이 넣는 기준 데이터라 남긴다
  * - 시크릿은 테스트 전용 더미 값. 형식과 길이는 실제와 동일 (AES 32바이트, JWT 32바이트 이상)
  */
 @SpringBootTest
@@ -26,5 +30,15 @@ public abstract class IntegrationTest {
 
     static {
         MYSQL.start();
+    }
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void cleanDatabase() {
+        for (String table : new String[]{"cash_wallet_history", "orders", "authentication", "cash_wallet", "users"}) {
+            jdbcTemplate.update("DELETE FROM " + table);
+        }
     }
 }
