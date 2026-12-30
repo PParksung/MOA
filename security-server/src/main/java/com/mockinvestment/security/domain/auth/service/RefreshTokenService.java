@@ -2,6 +2,7 @@ package com.mockinvestment.security.domain.auth.service;
 
 import com.mockinvestment.security.domain.auth.entity.RefreshToken;
 import com.mockinvestment.security.domain.auth.repository.RefreshTokenRepository;
+import com.mockinvestment.security.domain.user.repository.UserRepository;
 import com.mockinvestment.security.global.exception.BusinessException;
 import com.mockinvestment.security.global.exception.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
@@ -32,12 +33,15 @@ public class RefreshTokenService {
     private static final int TOKEN_BYTES = 32;
 
     private final RefreshTokenRepository refreshTokenRepository;
+    private final UserRepository userRepository;
     private final Duration refreshExpiration;
     private final SecureRandom random = new SecureRandom();
 
     public RefreshTokenService(RefreshTokenRepository refreshTokenRepository,
+                               UserRepository userRepository,
                                @Value("${jwt.refresh-expiration}") long refreshExpirationMs) {
         this.refreshTokenRepository = refreshTokenRepository;
+        this.userRepository = userRepository;
         this.refreshExpiration = Duration.ofMillis(refreshExpirationMs);
     }
 
@@ -60,6 +64,10 @@ public class RefreshTokenService {
      *   정상 사용자와 공격자 중 누가 먼저 썼는지 서버는 알 수 없으므로 양쪽 모두 다시 로그인하게 한다.
      *   (이미 발급된 access token 은 서버에 없어 폐기할 수 없다. 수명 5분이 그 한계다)
      *
+     * 사용자 행을 먼저 잠그는 이유: 같은 토큰으로 동시에 온 요청들이 각자 토큰 행(UPDATE)과 그 사용자의
+     * 전체 토큰(DELETE)을 서로 다른 순서로 잠그다 데드락이 났다 (일부 요청이 401 대신 500). 토큰 행을 건드리기
+     * 전에 사용자 행 하나를 먼저 잠그면 같은 사용자의 재발급은 한 번에 하나씩만 진행돼 순서가 엇갈릴 수 없다.
+     *
      * noRollbackFor: 401 을 던지더라도 "전부 삭제"는 커밋돼야 한다. 기본 동작(런타임 예외 → 롤백)이면
      * 삭제가 취소돼 재사용 감지가 아무 효과도 없게 된다.
      */
@@ -68,6 +76,7 @@ public class RefreshTokenService {
         RefreshToken saved = refreshTokenRepository.findByTokenHash(hash(token))
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN));
         Long userId = saved.getUserId();
+        userRepository.findByIdForUpdate(userId); // 위 조회는 잠금을 잡지 않는다. 여기서부터 사용자별로 한 줄
         LocalDateTime now = LocalDateTime.now();
 
         if (saved.getUsedAt() == null && saved.getExpiresAt().isBefore(now)) {
