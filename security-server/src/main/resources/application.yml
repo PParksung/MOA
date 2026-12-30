@@ -53,3 +53,11 @@ internal:
 
 exchange:
   server-url: ${EXCHANGE_SERVER_URL:http://localhost:8081}
+  # 접수 후 이 시간이 지나도록 대기열에 전달하지 못한 주문은 취소하고 묶은 금액을 푼다
+  submit-timeout-seconds: 60
+  # 미전달 주문 재전송 주기
+  resubmit-delay-ms: 5000
+
+# 주기 작업(미전달 주문 재전송) 실행 여부. 테스트에서는 끄고 직접 호출한다
+scheduling:
+  enabled: true

@@ -95,6 +95,15 @@ public class CashWallet extends BaseTimeEntity {
         return this.balance;
     }
 
+    /** 매수 주문 취소. 접수 때 묶은 금액을 사용 가능 금액으로 되돌린다. 예치금은 그대로다. 잔액을 반환한다 */
+    public long unlockForBuy(long amount) {
+        if (amount <= 0 || amount > tiedBalance) {
+            throw new IllegalStateException("invalid unlock amount: " + amount);
+        }
+        this.tiedBalance -= amount;
+        return this.balance;
+    }
+
     /**
      * 매수 체결 정산. 접수 때 묶은 금액(lockedAmount)을 풀고 실제 체결 금액(paidAmount)을 예치금에서 뺀다.
      * 거래 후 잔액을 반환한다.

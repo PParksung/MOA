@@ -93,6 +93,7 @@ public class SettlementService {
         long paidAmount = price * quantity;
 
         order.fill(quantity);
+        order.markSubmitted(java.time.LocalDateTime.now());
         long balanceAfter = cashWallet.settleBuy(lockedAmount, paidAmount);
         cashHistoryRepository.save(CashWalletHistory.of(
                 cashWallet.getId(), CashTxType.BUY_SETTLE, paidAmount, balanceAfter, order.getId()));
